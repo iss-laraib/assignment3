@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Add / Edit Student</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1e3a5f; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    nav h1 { font-size: 1.2rem; }
+    nav a { color: white; text-decoration: none; margin-left: 15px; padding: 8px 16px; border-radius: 6px; background: rgba(255,255,255,0.15); }
+    nav a:hover { background: rgba(255,255,255,0.3); }
+    .container { max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    h2 { color: #1e3a5f; margin-bottom: 5px; }
+    .subtitle { color: #718096; margin-bottom: 25px; font-size: 0.95rem; }
+    .form-card { background: white; padding: 30px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    label { display: block; font-weight: 600; color: #4a5568; margin-bottom: 5px; font-size: 0.9rem; }
+    .required { color: red; }
+    input, select { width: 100%; padding: 10px 14px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 0.95rem; margin-bottom: 5px; }
+    input:focus, select:focus { outline: none; border-color: #1e3a5f; }
+    .error { color: red; font-size: 0.8rem; margin-bottom: 10px; display: block; }
+    .form-group { margin-bottom: 15px; }
+    .buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .btn { padding: 10px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+    .btn-primary { background: #1e3a5f; color: white; }
+    .btn-secondary { background: #e2e8f0; color: #4a5568; }
+    .msg { padding: 12px; border-radius: 8px; margin-bottom: 15px; display: none; }
+    .success { background: #c6f6d5; color: #276749; }
+    .err-msg { background: #fed7d7; color: #9b2c2c; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>🎓 Student Record Manager</h1>
+  <div>
+    <a href="index.html">All Students</a>
+    <a href="form.html">Add Student</a>
+  </div>
+</nav>
+
+<div class="container">
+  <br>
+  <h2 id="formTitle">Add New Student</h2>
+  <p class="subtitle" id="formSubtitle">Fill in the details to add a student</p>
+
+  <div id="msg" class="msg"></div>
+
+  <div class="form-card">
+    <input type="hidden" id="studentId">
+
+    <div class="form-group">
+      <label>Full Name <span class="required">*</span></label>
+      <input type="text" id="name" placeholder="e.g. Ali Hassan">
+      <span class="error" id="nameError"></span>
+    </div>
+
+    <div class="form-group">
+      <label>Roll Number <span class="required">*</span></label>
+      <input type="text" id="rollNumber" placeholder="e.g. BSIT-2024-001">
+      <span class="error" id="rollError"></span>
+    </div>
+
+    <div class="form-group">
+      <label>Semester <span class="required">*</span></label>
+      <select id="semester">
+        <option value="">Select semester...</option>
+        <option value="1">Semester 1</option>
+        <option value="2">Semester 2</option>
+        <option value="3">Semester 3</option>
+        <option value="4">Semester 4</option>
+        <option value="5">Semester 5</option>
+        <option value="6">Semester 6</option>
+        <option value="7">Semester 7</option>
+        <option value="8">Semester 8</option>
+      </select>
+      <span class="error" id="semError"></span>
+    </div>
+
+    <div class="form-group">
+      <label>Marks (0-100) <span class="required">*</span></label>
+      <input type="number" id="marks" placeholder="e.g. 85" min="0" max="100">
+      <span class="error" id="marksError"></span>
+    </div>
+
+    <div class="buttons">
+      <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+      <button class="btn btn-primary" id="submitBtn" onclick="submitForm()">Save Student</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Check if editing
+  const urlParams = new URLSearchParams(window.location.search);
+  const editId = urlParams.get('id');
+
+  if (editId) {
+    document.getElementById('formTitle').textContent = 'Edit Student';
+    document.getElementById('formSubtitle').textContent = 'Update student information';
+    document.getElementById('submitBtn').textContent = 'Update Student';
+    document.getElementById('studentId').value = editId;
+    loadStudent(editId);
+  }
+
+  async function loadStudent(id) {
+    const res = await fetch('/students/' + id);
+    const s = await res.json();
+    document.getElementById('name').value = s.name;
+    document.getElementById('rollNumber').value = s.rollNumber;
+    document.getElementById('semester').value = s.semester;
+    document.getElementById('marks').value = s.marks;
+  }
+
+  function validate() {
+    let valid = true;
+    document.querySelectorAll('.error').forEach(e => e.textContent = '');
+
+    if (!document.getElementById('name').value.trim()) {
+      document.getElementById('nameError').textContent = 'Name is required';
+      valid = false;
+    }
+    if (!document.getElementById('rollNumber').value.trim()) {
+      document.getElementById('rollError').textContent = 'Roll number is required';
+      valid = false;
+    }
+    if (!document.getElementById('semester').value) {
+      document.getElementById('semError').textContent = 'Please select a semester';
+      valid = false;
+    }
+    const marks = document.getElementById('marks').value;
+    if (!marks) {
+      document.getElementById('marksError').textContent = 'Marks are required';
+      valid = false;
+    } else if (marks < 0 || marks > 100) {
+      document.getElementById('marksError').textContent = 'Marks must be 0-100';
+      valid = false;
+    }
+    return valid;
+  }
+
+  async function submitForm() {
+    if (!validate()) return;
+
+    const data = {
+      name: document.getElementById('name').value.trim(),
+      rollNumber: document.getElementById('rollNumber').value.trim(),
+      semester: parseInt(document.getElementById('semester').value),
+      marks: parseFloat(document.getElementById('marks').value)
+    };
+
+    const id = document.getElementById('studentId').value;
+
+    if (id) {
+      // UPDATE
+      await fetch('/students/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      showMsg('Student updated!', 'success');
+    } else {
+      // ADD NEW
+      await fetch('/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      showMsg('Student added!', 'success');
+      clearForm();
+    }
+    setTimeout(() => window.location.href = 'index.html', 1500);
+  }
+
+  function clearForm() {
+    document.getElementById('name').value = '';
+    document.getElementById('rollNumber').value = '';
+    document.getElementById('semester').value = '';
+    document.getElementById('marks').value = '';
+    document.querySelectorAll('.error').forEach(e => e.textContent = '');
+  }
+
+  function showMsg(text, type) {
+    const el = document.getElementById('msg');
+    el.textContent = text;
+    el.className = `msg ${type}`;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Record Manager</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f4f8; }
+    nav { background: #1e3a5f; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    nav h1 { font-size: 1.2rem; }
+    nav a { color: white; text-decoration: none; margin-left: 15px; padding: 8px 16px; border-radius: 6px; background: rgba(255,255,255,0.15); }
+    nav a:hover { background: rgba(255,255,255,0.3); }
+    .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+    h2 { color: #1e3a5f; margin-bottom: 15px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
+    .stat-card { background: white; padding: 15px 20px; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .stat-label { font-size: 0.8rem; color: #718096; text-transform: uppercase; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: #1e3a5f; }
+    input[type="text"], input[type="number"] { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 0.95rem; margin-bottom: 10px; }
+    .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+    .btn-primary { background: #1e3a5f; color: white; }
+    .btn-danger { background: #fff5f5; color: #c53030; }
+    .btn-edit { background: #ebf4ff; color: #2b6cb0; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; }
+    th { background: #1e3a5f; color: white; padding: 12px 15px; text-align: left; font-size: 0.85rem; }
+    td { padding: 12px 15px; border-bottom: 1px solid #edf2f7; font-size: 0.9rem; }
+    tr:hover { background: #f7fafc; }
+    .msg { padding: 12px; border-radius: 8px; margin-bottom: 15px; display: none; }
+    .success { background: #c6f6d5; color: #276749; }
+    .error { background: #fed7d7; color: #9b2c2c; }
+    .search-bar { margin-bottom: 15px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>🎓 Student Record Manager</h1>
+  <div>
+    <a href="index.html">All Students</a>
+    <a href="form.html">Add Student</a>
+  </div>
+</nav>
+
+<div class="container">
+  <br>
+  <div class="stats">
+    <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-value" id="total">0</div></div>
+    <div class="stat-card"><div class="stat-label">Average Marks</div><div class="stat-value" id="avg">0</div></div>
+    <div class="stat-card"><div class="stat-label">Highest Marks</div><div class="stat-value" id="high">0</div></div>
+    <div class="stat-card"><div class="stat-label">Passing</div><div class="stat-value" id="pass">0</div></div>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search by name or roll number..." oninput="search(this.value)">
+  </div>
+
+  <div id="msg" class="msg"></div>
+
+  <h2>All Students</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Name</th>
+        <th>Roll Number</th>
+        <th>Semester</th>
+        <th>Marks</th>
+        <th>Grade</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+      <tr><td colspan="7" style="text-align:center; padding:20px;">Loading...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  function grade(m) {
+    if (m >= 90) return 'A+';
+    if (m >= 80) return 'A';
+    if (m >= 70) return 'B';
+    if (m >= 60) return 'C';
+    if (m >= 50) return 'D';
+    return 'F';
+  }
+
+  function showMsg(text, type) {
+    const el = document.getElementById('msg');
+    el.textContent = text;
+    el.className = `msg ${type}`;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+  }
+
+  async function loadStudents() {
+    const res = await fetch('/students');
+    const students = await res.json();
+    renderTable(students);
+    updateStats(students);
+  }
+
+  function renderTable(students) {
+    const tbody = document.getElementById('tableBody');
+    if (students.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">No students found. <a href="form.html">Add one!</a></td></tr>';
+      return;
+    }
+    tbody.innerHTML = students.map((s, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${s.name}</b></td>
+        <td>${s.rollNumber}</td>
+        <td>Sem ${s.semester}</td>
+        <td>${s.marks}</td>
+        <td>${grade(s.marks)}</td>
+        <td>
+          <a href="form.html?id=${s._id}" class="btn btn-edit">Edit</a>
+          <button class="btn btn-danger" onclick="deleteStudent('${s._id}', '${s.name}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function updateStats(students) {
+    document.getElementById('total').textContent = students.length;
+    document.getElementById('avg').textContent = students.length ? (students.reduce((a, s) => a + s.marks, 0) / students.length).toFixed(1) : 0;
+    document.getElementById('high').textContent = students.length ? Math.max(...students.map(s => s.marks)) : 0;
+    document.getElementById('pass').textContent = students.filter(s => s.marks >= 50).length;
+  }
+
+  async function deleteStudent(id, name) {
+    if (!confirm(`Delete "${name}"?`)) return;
+    await fetch('/students/' + id, { method: 'DELETE' });
+    showMsg(name + ' deleted!', 'success');
+    loadStudents();
+  }
+
+  let timer;
+  function search(q) {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const res = await fetch('/students');
+      const all = await res.json();
+      const filtered = q ? all.filter(s =>
+        s.name.toLowerCase().includes(q.toLowerCase()) ||
+        s.rollNumber.toLowerCase().includes(q.toLowerCase())
+      ) : all;
+      renderTable(filtered);
+    }, 300);
+  }
+
+  loadStudents();
+</script>
+</body>
+</html>
